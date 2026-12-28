@@ -1,0 +1,41 @@
+.contact dl {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.contact dl div {
+  padding: 16px 0;
+  border-top: 1px solid var(--char);
+}
+.contact dl div:last-child {
+  border-bottom: 1px solid var(--char);
+}
+.contact dt {
+  font-size: 13px;
+  font-weight: 600;
+}
+.contact dd {
+  margin: 6px 0 0;
+}
+.soc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.contact {
+  min-height: calc(100svh - 160px);
+}
+.contact .wrap {
+  position: relative;
+  align-items: start;
+}
+.contact-lead {
+  margin: 20px 0 0;
+  font-size: 18px;
+}
+.contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 30px;
+}

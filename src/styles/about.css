@@ -1,0 +1,308 @@
+.athar > * {
+  position: relative;
+  z-index: 1;
+}
+.athar > .aw-gl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+.athar + .page-top {
+  padding-top: clamp(40px, 5vw, 64px);
+}
+.athar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: clamp(130px, 16vh, 170px) 20px clamp(48px, 6vw, 80px);
+  background: var(--char);
+}
+.aw {
+  position: relative;
+  width: min(46vw, 440px);
+  aspect-ratio: 316/186;
+  color: var(--amber);
+}
+/* The canvas draws the mark; the plain outline only shows when WebGL is missing. */
+.aw svg {
+  visibility: hidden;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.athar.no-gl .aw svg {
+  visibility: visible;
+}
+.aw-words {
+  margin: 44px 0 0;
+  font-size: clamp(22px, 2.6vw, 32px);
+  font-weight: 300;
+  letter-spacing: 0.02em;
+  color: var(--lime);
+  display: flex;
+  gap: 0.6em;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.aw-words .lbl {
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 1s ease,
+    transform 1s ease;
+}
+.athar.shown .aw-words .lbl {
+  opacity: 1;
+  transform: none;
+}
+.athar.shown .aw-words .lbl:nth-child(2) {
+  transition-delay: 0.25s;
+}
+.athar.shown .aw-words .lbl:nth-child(3) {
+  transition-delay: 0.5s;
+}
+.aw-ar {
+  margin-top: 12px;
+  font-family: var(--font-arabic), var(--font-body);
+  font-size: clamp(20px, 2.3vw, 28px);
+  font-weight: 300;
+  color: var(--sand);
+  letter-spacing: 0;
+}
+.athar.shown .aw-ar .lbl:nth-child(1) {
+  transition-delay: 0.15s;
+}
+.athar.shown .aw-ar .lbl:nth-child(2) {
+  transition-delay: 0.4s;
+}
+.athar.shown .aw-ar .lbl:nth-child(3) {
+  transition-delay: 0.65s;
+}
+.aw-note {
+  margin: 22px auto 0;
+  max-width: 520px;
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--sand);
+  opacity: 0;
+  transition: opacity 1.2s ease 0.9s;
+}
+.athar.shown .aw-note {
+  opacity: 1;
+}
+@media (max-width: 600px) {
+  .aw {
+    width: 72vw;
+  }
+}
+.facts {
+  margin-top: clamp(48px, 6vw, 80px);
+  margin-bottom: 0;
+  border-top: 1px solid var(--rule);
+  padding-top: 28px;
+}
+.facts dt {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--amber);
+}
+.facts dd {
+  margin: 8px 0 0;
+  font-size: 22px;
+  font-weight: 300;
+  line-height: 1.3;
+}
+
+.team-head {
+  max-width: 820px;
+  margin-bottom: clamp(28px, 3.4vw, 44px);
+}
+.team-head h2 {
+  margin: 0;
+  text-wrap: balance;
+}
+.team {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(18px, 2.2vw, 30px);
+  align-items: start;
+}
+@media (max-width: 920px) {
+  .team {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.tm h3 {
+  margin: 16px 0 4px;
+  font-size: 18px;
+  font-weight: 400;
+}
+.tm-role {
+  margin: 0;
+  color: var(--amber);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+.tm-note {
+  margin: 6px 0 0;
+  color: var(--sand);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.tm-ph {
+  position: relative;
+  aspect-ratio: 4/5;
+  border-radius: 10px;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      120% 90% at 50% 100%,
+      rgba(245, 175, 39, 0.3),
+      rgba(245, 175, 39, 0.06) 55%,
+      transparent 75%
+    ),
+    var(--char2);
+  display: grid;
+  place-items: center;
+}
+.tm-ph::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgba(245, 175, 39, 0.18);
+}
+
+.tm-ph svg {
+  width: 34%;
+  height: auto;
+  fill: none;
+  stroke: rgba(245, 175, 39, 0.55);
+  stroke-width: 2;
+}
+.tm-ph img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (max-width: 480px) {
+  .team {
+    gap: 18px 14px;
+  }
+  .tm-note {
+    display: none;
+  }
+}
+.founder {
+  background: var(--char2);
+  border-radius: 10px;
+  overflow: hidden;
+  align-items: stretch;
+}
+.founder .ph {
+  min-height: 420px;
+  border-radius: 0;
+}
+.founder .ph img {
+  filter: none;
+  object-position: 50% 22%;
+}
+.founder blockquote {
+  margin: 26px 0 0;
+  padding-left: 20px;
+  border-left: 2px solid var(--copper);
+  font-size: 19px;
+  line-height: 1.55;
+  font-style: italic;
+  font-weight: 300;
+}
+.pr {
+  padding: 28px 24px 32px 0;
+  border-top: 2px solid var(--char);
+}
+.pr h3 {
+  transition: transform 0.4s;
+}
+.pr:hover h3 {
+  transform: translateX(4px);
+}
+.pr h3 {
+  margin: 36px 0 10px;
+  font-weight: 400;
+  font-size: 26px;
+}
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 16px;
+  padding: 26px 0;
+  border-top: 1px solid var(--rule);
+}
+.steps .n {
+  font-size: 32px;
+  font-weight: 300;
+  color: var(--amber);
+  line-height: 1;
+}
+.steps h3 {
+  margin: 0 0 8px;
+  font-weight: 500;
+  font-size: 20px;
+}
+.steps p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: #dcd6ca;
+}
+.founder-text {
+  padding: clamp(28px, 4vw, 56px);
+  align-self: center;
+}
+.founder-text .eyebrow {
+  margin: 0;
+}
+.founder-text h2 {
+  margin-top: 10px;
+  font-size: 34px;
+}
+.founder-text .lead {
+  margin-top: 14px;
+}
+.team-foot {
+  margin-top: 22px;
+}
+.philosophy {
+  margin-top: 48px;
+  gap: 0;
+}
+.pr p {
+  margin: 0;
+}
+.about-intro {
+  align-items: end;
+}
+.philosophy-wrap {
+  position: relative;
+}
+.philosophy-wrap .h2 {
+  max-width: 820px;
+}
