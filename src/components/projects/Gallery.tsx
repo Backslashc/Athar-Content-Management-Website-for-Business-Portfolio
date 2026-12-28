@@ -1,41 +1,86 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { flushSync } from "react-dom";
 import type { AssetImage } from "@/content/types";
 import { asset } from "@/lib/assets";
+import { prefersReducedMotion } from "@/lib/motion";
+import { ThumbStrip } from "./ThumbStrip";
 
-const SWIPE_PX = 40;
+const DRAG_START_PX = 6;
+const CHANGE_PX = 40;
+const SETTLE_MS = 320; // matches the transition in projects.css
+const SLIDE = 1.02; // distance between images in widths, matches projects.css
 
 export function Gallery({ images }: { images: AssetImage[] }) {
   const [current, setCurrent] = useState(0);
   // neighbours load once the visitor shows interest, so stepping through feels immediate
   const [preload, setPreload] = useState(false);
-  const thumbs = useRef<HTMLDivElement>(null);
-  const touchX = useRef<number | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; active: boolean } | null>(null);
+  const settling = useRef<{ timer: number; finish: () => void } | null>(null);
 
   const count = images.length;
   const wrap = (index: number) => (index + count) % count;
   const mounted = preload ? [wrap(current - 1), current, wrap(current + 1)] : [current];
 
-  function show(index: number) {
-    const next = wrap(index);
-    setCurrent(next);
-    thumbs.current?.children[next].scrollIntoView({ block: "nearest", inline: "nearest" });
-  }
+  const show = (index: number) => setCurrent(wrap(index));
+
   function onKeyDown(event: KeyboardEvent) {
+    settling.current?.finish();
     if (event.key === "ArrowRight") show(current + 1);
     else if (event.key === "ArrowLeft") show(current - 1);
   }
-  function onTouchStart(event: TouchEvent) {
-    setPreload(true);
-    touchX.current = event.touches[0].clientX;
+
+  function slideTo(px: number) {
+    stage.current?.style.setProperty("--drag", `${px}px`);
   }
-  function onTouchEnd(event: TouchEvent) {
-    if (touchX.current === null) return;
-    const distance = event.changedTouches[0].clientX - touchX.current;
-    touchX.current = null;
-    if (Math.abs(distance) > SWIPE_PX) show(current + (distance < 0 ? 1 : -1));
+  /** Lets the images glide to rest, `step` places along, then makes the one in view current. */
+  function settle(step: -1 | 0 | 1) {
+    const box = stage.current!;
+    const finish = () => {
+      clearTimeout(settling.current?.timer);
+      settling.current = null;
+      if (step) flushSync(() => show(current + step));
+      delete box.dataset.drag;
+      slideTo(0);
+    };
+    if (prefersReducedMotion()) return finish();
+    box.dataset.drag = "settling";
+    slideTo(-step * box.clientWidth * SLIDE);
+    settling.current = { timer: window.setTimeout(finish, SETTLE_MS), finish };
+  }
+  function onPointerDown(event: PointerEvent) {
+    settling.current?.finish();
+    setPreload(true);
+    if (count < 2 || event.button !== 0 || !event.isPrimary) return;
+    if ((event.target as Element).closest("button")) return;
+    drag.current = { x: event.clientX, active: false };
+  }
+  function onPointerMove(event: PointerEvent) {
+    if (!drag.current || !event.isPrimary) return;
+    const distance = event.clientX - drag.current.x;
+    if (!drag.current.active) {
+      if (!event.buttons) {
+        drag.current = null; // released outside before the drag began
+        return;
+      }
+      if (Math.abs(distance) < DRAG_START_PX) return;
+      drag.current.active = true;
+      stage.current!.setPointerCapture(event.pointerId); // keep following outside the image
+      stage.current!.dataset.drag = "active";
+    }
+    slideTo(distance);
+  }
+  function endDrag(event: PointerEvent) {
+    if (!drag.current || !event.isPrimary) return;
+    const { x, active } = drag.current;
+    drag.current = null;
+    if (!active) return;
+    const distance = event.clientX - x;
+    const changed = event.type === "pointerup" && Math.abs(distance) > CHANGE_PX;
+    settle(changed ? (distance < 0 ? 1 : -1) : 0);
   }
 
   return (
@@ -44,21 +89,29 @@ export function Gallery({ images }: { images: AssetImage[] }) {
       onPointerEnter={() => setPreload(true)}
       onFocus={() => setPreload(true)}
     >
-      <div className="ph on gmain" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div
+        className="ph on gmain"
+        ref={stage}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+      >
         {images.map(
           (image, i) =>
             mounted.includes(i) && (
               <Image
                 key={image.src}
-                className="gm"
+                className="slide"
                 src={asset(image.src)}
                 alt={i === current ? image.alt : ""}
                 aria-hidden={i !== current}
-                data-current={i === current || undefined}
+                data-place={i === current ? "current" : i === wrap(current + 1) ? "next" : "previous"}
                 fill
                 sizes="(max-width: 920px) 100vw, 680px"
                 quality={85}
                 loading="eager"
+                draggable={false}
               />
             ),
         )}
@@ -82,20 +135,7 @@ export function Gallery({ images }: { images: AssetImage[] }) {
           {current + 1} / {count}
         </span>
       </div>
-      <div className="thumbs" ref={thumbs}>
-        {images.map((image, i) => (
-          <button
-            key={image.src}
-            className="ph th"
-            type="button"
-            aria-pressed={i === current}
-            aria-label={`Show image ${i + 1}`}
-            onClick={() => show(i)}
-          >
-            <Image src={asset(image.src)} alt="" fill sizes="84px" />
-          </button>
-        ))}
-      </div>
+      <ThumbStrip images={images} current={current} onSelect={show} />
     </div>
   );
 }

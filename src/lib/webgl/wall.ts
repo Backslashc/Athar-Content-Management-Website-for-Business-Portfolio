@@ -2,9 +2,11 @@ import { clamp, easeInOutQuad, follow, prefersReducedMotion } from "@/lib/motion
 import { kelvinToRgb } from "./kelvin";
 import { createQuad } from "./quad";
 
-// Honed stone panels: soft bevelled joints, gentle undulation, mottling in the colour only.
-const WALL = `precision highp float;
-  uniform vec2 res; uniform float t, mA, mB, mx, cx; uniform vec3 c1, c2, c3;
+// The stone is honed panels: soft bevelled joints, gentle undulation, mottling in the colour only.
+// Working it out is slow, and slow to compile: as a single shader with the light it froze browsers for
+// half a minute. So the stone is drawn once per size into two layers, and only the light runs per frame.
+const STONE = `precision highp float;
+  uniform vec2 res; uniform float margin;
   float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float noise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
     return mix(mix(hash(i), hash(i + vec2(1, 0)), w.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), w.x), w.y); }
@@ -16,11 +18,14 @@ const WALL = `precision highp float;
       vec2 r = g + o - f; float d = dot(r, r);
       if (d < d1) { d2 = d1; d1 = d; id = n + g; mr = r; } else if (d < d2) d2 = d; }
     return vec4(sqrt(d2) - sqrt(d1), hash(id), -mr); }
+  vec2 warp(vec2 p){ return p * vec2(3.3, 4.1) + 0.22 * vec2(noise(p * 2.6), noise(p * 2.6 + 9.0)); }
+`;
+
+// Height, stored across two channels because one has too few steps for smooth shading.
+const HEIGHTS = `${STONE}
   vec2 pits(vec2 p){ vec2 n = floor(p), f = fract(p); float m = 1.0; vec2 id = vec2(0.0);
     for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)); vec2 r = g + h2(n + g) - f; float d = dot(r, r); if (d < m) { m = d; id = n + g; } }
     return vec2(m, hash(id)); }
-  vec2 SC = vec2(3.3, 4.1);
-  vec2 warp(vec2 p){ return p * vec2(3.3, 4.1) + 0.22 * vec2(noise(p * 2.6), noise(p * 2.6 + 9.0)); }
   float H(vec2 p){
     vec4 v = vor(warp(p));
     float joint = smoothstep(0.0, 0.045, v.x);
@@ -36,13 +41,30 @@ const WALL = `precision highp float;
     rough -= 0.035 * step(0.7, pb.y) * (1.0 - smoothstep(0.0, 0.3, pb.x));
     return joint * (face + rough) + (1.0 - joint) * 0.05 * noise(p * 40.0);
   }
-  vec3 albedo(vec2 p, float h){
+  void main(){
+    float h = clamp((H((gl_FragCoord.xy - margin) / res.y) + 0.5) / 2.0, 0.0, 1.0) * 255.0;
+    gl_FragColor = vec4(floor(h) / 255.0, fract(h), 0.0, 1.0);
+  }`;
+
+const READ_LAYERS = `
+  uniform sampler2D heights, colours; uniform vec2 size;
+  vec2 at(vec2 p){ return (p * res.y + margin) / size; }
+  float H(vec2 p){ vec2 v = texture2D(heights, at(p)).rg; return (v.r + v.g / 255.0) * 2.0 - 0.5; }`;
+
+const COLOURS = `${STONE}${READ_LAYERS}
+  void main(){
+    vec2 p = (gl_FragCoord.xy - margin) / res.y; float h = H(p);
     vec4 v = vor(warp(p));
     vec3 base = mix(vec3(0.82, 0.77, 0.68), vec3(0.72, 0.66, 0.56), v.y);
     base *= 0.9 + 0.2 * fbm(p * 6.0 + v.y * 4.0);
     base = mix(base, base * vec3(0.96, 0.88, 0.70), smoothstep(0.55, 0.8, fbm(p * 3.3 + 2.0)) * 0.5);
-    return base * mix(0.3, 1.08, smoothstep(0.05, 0.75, h));
-  }
+    gl_FragColor = vec4(base * mix(0.3, 1.08, smoothstep(0.05, 0.75, h)), 1.0);
+  }`;
+
+const LIGHT = `precision highp float;
+  uniform vec2 res; uniform float margin, t, mA, mB, mx, cx; uniform vec3 c1, c2, c3;${READ_LAYERS}
+  float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  vec3 albedo(vec2 p){ return texture2D(colours, at(p)).rgb; }
   const float Z = 0.036;
   float shade(vec3 P, vec3 L){ vec2 dir = L.xy - P.xy; float dl = length(dir); dir /= max(dl, 1e-4);
     float s = 1.0;
@@ -64,24 +86,39 @@ const WALL = `precision highp float;
   }
   void main(){
     vec2 fc = gl_FragCoord.xy; float asp = res.x / res.y;
-    vec2 p = fc / res.y; float e = 1.2 / res.y;
+    vec2 p = fc / res.y; float e = 1.0 / res.y; // one texel
     float h0 = H(p), dx = (H(p + vec2(e, 0.0)) - H(p - vec2(e, 0.0))) / (2.0 * e), dy = (H(p + vec2(0.0, e)) - H(p - vec2(0.0, e))) / (2.0 * e);
     vec3 n = normalize(vec3(-dx * Z, -dy * Z, 1.0)); vec3 P = vec3(p, h0 * Z);
     vec3 col;
     if (mB > 3.5) { // three fixtures, each with its own colour temperature
       float a = asp;
       vec3 l = c1 * graze(P, n, 0.2 * a, 0.09, 2.4) + c2 * graze(P, n, 0.5 * a, 0.09, 2.4) + c3 * graze(P, n, 0.8 * a, 0.09, 2.4);
-      col = albedo(p, h0) * (vec3(0.025, 0.024, 0.026) + l);
+      col = albedo(p) * (vec3(0.025, 0.024, 0.026) + l);
     } else {
       float l = mix(lightOf(mA, P, n, asp), lightOf(mB, P, n, asp), mx);
-      col = albedo(p, h0) * (vec3(0.025, 0.024, 0.026) + vec3(1.0, 0.83, 0.62) * l);
+      col = albedo(p) * (vec3(0.025, 0.024, 0.026) + vec3(1.0, 0.83, 0.62) * l);
     }
     col = 1.0 - exp(-col * 2.1);
     col += (hash(fc + t) - 0.5) / 255.0;
     gl_FragColor = vec4(col, 1.0);
   }`;
 
-const UNIFORMS = ["res", "t", "mA", "mB", "mx", "cx", "c1", "c2", "c3"] as const;
+const UNIFORMS = [
+  "res",
+  "margin",
+  "size",
+  "heights",
+  "colours",
+  "t",
+  "mA",
+  "mB",
+  "mx",
+  "cx",
+  "c1",
+  "c2",
+  "c3",
+] as const;
+const MARGIN = 0.07; // stone kept beyond each edge, in canvas heights, for shadows that start outside
 const MAX_DPR = 1.5;
 const TECHNIQUE_MS = 700;
 const TEMPERATURE_MS = 830;
@@ -91,11 +128,38 @@ export const TECHNIQUE = { washing: 0, grazing: 1, linear: 2, uplight: 3 } as co
 export type Technique = keyof typeof TECHNIQUE;
 const THREE_FIXTURES = 4;
 
+/** The lit wall, without a light set yet. `fit` redraws the stone when the canvas changes size. */
+function createWall(canvas: HTMLCanvasElement) {
+  const quad = createQuad(canvas, LIGHT, UNIFORMS, [HEIGHTS, COLOURS]);
+  if (!quad) return null;
+  const { gl, u: light } = quad;
+  let drawn = "";
+
+  function fit() {
+    const { width, height } = quad!.fit(MAX_DPR);
+    if (drawn === `${width}x${height}`) return;
+    drawn = `${width}x${height}`;
+    const margin = Math.ceil(height * MARGIN);
+    const size = [width + 2 * margin, height + 2 * margin] as const;
+    const setLayout = (u: typeof light) => {
+      gl.uniform2f(u.res, width, height);
+      gl.uniform1f(u.margin, margin);
+      gl.uniform2f(u.size, ...size);
+      gl.uniform1i(u.heights, 0);
+      gl.uniform1i(u.colours, 1);
+    };
+    quad!.drawLayer(0, ...size, setLayout);
+    quad!.drawLayer(1, ...size, setLayout);
+    setLayout(light);
+  }
+  return { ...quad, fit };
+}
+
 /** The wall lit by one technique; the pointer moves the light. */
 export function createTechniqueWall(canvas: HTMLCanvasElement, initial: Technique) {
-  const quad = createQuad(canvas, WALL, UNIFORMS);
-  if (!quad) return null;
-  const { gl, u } = quad;
+  const wall = createWall(canvas);
+  if (!wall) return null;
+  const { gl, u } = wall;
   const still = prefersReducedMotion();
 
   let from: number = TECHNIQUE[initial];
@@ -117,14 +181,13 @@ export function createTechniqueWall(canvas: HTMLCanvasElement, initial: Techniqu
     x += (targetX - x) * (still ? 1 : follow(0.09, elapsed));
     blend = still ? 1 : Math.min(1, blend + elapsed / TECHNIQUE_MS);
 
-    const { width, height } = quad!.fit(MAX_DPR);
-    gl.uniform2f(u.res, width, height);
+    wall!.fit();
     gl.uniform1f(u.t, now / 1000);
     gl.uniform1f(u.mA, from);
     gl.uniform1f(u.mB, to);
     gl.uniform1f(u.mx, easeInOutQuad(blend));
     gl.uniform1f(u.cx, x);
-    quad!.draw();
+    wall!.draw();
     if (!still) raf = requestAnimationFrame(frame);
   }
   function kick() {
@@ -162,7 +225,7 @@ export function createTechniqueWall(canvas: HTMLCanvasElement, initial: Techniqu
       canvas.removeEventListener("pointermove", onMove);
       inView.disconnect();
       resized.disconnect();
-      quad.destroy();
+      wall.destroy();
     },
   };
 }
@@ -175,9 +238,9 @@ export function createFixtureWall(
   initial: Temperatures,
   onChange: (temperatures: Temperatures) => void,
 ) {
-  const quad = createQuad(canvas, WALL, UNIFORMS);
-  if (!quad) return null;
-  const { gl, u } = quad;
+  const wall = createWall(canvas);
+  if (!wall) return null;
+  const { gl, u } = wall;
 
   let from = initial;
   let to = initial;
@@ -187,8 +250,7 @@ export function createFixtureWall(
 
   function draw() {
     const eased = easeInOutQuad(progress);
-    const { width, height } = quad!.fit(MAX_DPR);
-    gl.uniform2f(u.res, width, height);
+    wall!.fit();
     gl.uniform1f(u.t, 0);
     gl.uniform1f(u.mA, THREE_FIXTURES);
     gl.uniform1f(u.mB, THREE_FIXTURES);
@@ -200,7 +262,7 @@ export function createFixtureWall(
       const [red, green, blue] = a.map((v, j) => v + (b[j] - v) * eased);
       gl.uniform3f(location, red, green, blue);
     });
-    quad!.draw();
+    wall!.draw();
   }
   function step(now: number) {
     progress = prefersReducedMotion() ? 1 : clamp((now - startedAt) / TEMPERATURE_MS, 0, 1);
@@ -229,7 +291,7 @@ export function createFixtureWall(
     destroy() {
       cancelAnimationFrame(raf);
       resized.disconnect();
-      quad.destroy();
+      wall.destroy();
     },
   };
 }

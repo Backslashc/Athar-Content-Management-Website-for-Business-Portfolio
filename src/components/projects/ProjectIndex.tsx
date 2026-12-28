@@ -16,6 +16,8 @@ export type ProjectCard = {
   illustrative?: boolean;
 };
 
+const FIRST_ROW = 3;
+
 const filters = [{ id: "all" as const, label: "All" }, ...categories];
 
 export function ProjectIndex({ projects }: { projects: ProjectCard[] }) {
@@ -40,7 +42,7 @@ export function ProjectIndex({ projects }: { projects: ProjectCard[] }) {
         ))}
       </div>
       <div className="pgrid">
-        {visible.map((project) => (
+        {visible.map((project, i) => (
           <Link
             key={project.slug}
             id={project.slug}
@@ -50,6 +52,7 @@ export function ProjectIndex({ projects }: { projects: ProjectCard[] }) {
             <Photo
               image={{ src: project.cover.src, alt: "" }}
               sizes="(max-width: 560px) 100vw, (max-width: 920px) 50vw, 400px"
+              eager={i < FIRST_ROW}
             >
               {project.illustrative && <span className="ill">Illustrative</span>}
             </Photo>

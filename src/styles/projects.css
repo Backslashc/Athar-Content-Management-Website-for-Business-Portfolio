@@ -109,14 +109,32 @@
 .gmain {
   aspect-ratio: 3/2;
   background: #0e0d0c;
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-y pinch-zoom; /* sideways moves the images, up and down still scrolls the page */
 }
-.gmain .gm {
+.gmain[data-drag="active"] {
+  cursor: grabbing;
+}
+/* the neighbours wait on either side and only show while the images are being dragged */
+.gmain .slide[data-place] {
+  --place: 0%;
   object-fit: contain;
   filter: none;
+  transform: translateX(calc(var(--place) + var(--drag, 0px))) scale(1.02);
+  transition: none;
+}
+.gmain .slide[data-place="next"] {
+  --place: 102%;
+}
+.gmain .slide[data-place="previous"] {
+  --place: -102%;
+}
+.gmain:not([data-drag]) .slide:not([data-place="current"]) {
   opacity: 0;
 }
-.gmain .gm[data-current] {
-  opacity: 1;
+.gmain[data-drag="settling"] .slide {
+  transition: transform 0.32s ease-out;
 }
 .gnav {
   position: absolute;
@@ -164,6 +182,13 @@
   scroll-snap-type: x proximity;
   scrollbar-width: thin;
   scrollbar-color: rgba(245, 175, 39, 0.4) transparent;
+  user-select: none;
+}
+.thumbs[data-drag] {
+  scroll-snap-type: none; /* snapping would pull against the mouse */
+}
+.thumbs[data-drag] .th {
+  cursor: grabbing;
 }
 .th {
   padding: 0;

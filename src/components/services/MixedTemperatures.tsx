@@ -25,9 +25,23 @@ export function MixedTemperatures() {
   const temperatures = useRef(selected.temperatures);
 
   useEffect(() => {
-    wall.current = createFixtureWall(canvas.current!, temperatures.current, setShown);
-    stage.current!.hidden = !wall.current;
-    return () => wall.current?.destroy();
+    const box = stage.current!;
+    // preparing the wall takes a moment, so it waits until the visitor scrolls toward it
+    const near = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        near.disconnect();
+        wall.current = createFixtureWall(canvas.current!, temperatures.current, setShown);
+        box.hidden = !wall.current;
+      },
+      { rootMargin: "400px" },
+    );
+    near.observe(box);
+    return () => {
+      near.disconnect();
+      wall.current?.destroy();
+      wall.current = null;
+    };
   }, []);
 
   function select(next: (typeof settings)[number]) {

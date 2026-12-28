@@ -16,7 +16,10 @@ export function AtharWord() {
   const mark = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
-    const { classList } = section.current!;
+    // Kept in variables: leaving the page empties the refs before the observer below stops.
+    const frame = section.current!;
+    const target = mark.current!;
+    const { classList } = frame;
     let time = 0;
     let raf = 0;
 
@@ -28,18 +31,14 @@ export function AtharWord() {
     }
 
     const place = () => {
-      const frame = section.current!.getBoundingClientRect();
-      const target = mark.current!.getBoundingClientRect();
-      glow.place({
-        left: target.left - frame.left,
-        top: target.top - frame.top,
-        width: target.width,
-        height: target.height,
-      });
+      const { left, top, width, height } = target.getBoundingClientRect();
+      if (!width) return; // the page is hidden
+      const origin = frame.getBoundingClientRect();
+      glow.place({ left: left - origin.left, top: top - origin.top, width, height });
       draw();
     };
     const resized = new ResizeObserver(place);
-    resized.observe(section.current!);
+    resized.observe(frame);
 
     if (prefersReducedMotion()) {
       time = DURATION;

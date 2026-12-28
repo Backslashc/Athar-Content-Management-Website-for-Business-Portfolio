@@ -1,19 +1,10 @@
 const VERTEX = "attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }";
+const POSITION = 0; // attribute slot shared by every program
 
-/**
- * A canvas covered by one fragment shader. Returns null when WebGL is not available.
- *
- * `destroy` frees the GPU objects but keeps the context: Next.js hides visited pages instead of
- * unmounting them, so the same canvas can be set up again when the visitor returns.
- */
-export function createQuad<Name extends string>(
-  canvas: HTMLCanvasElement,
-  fragment: string,
-  names: readonly Name[],
-) {
-  const gl = canvas.getContext("webgl", { alpha: false, antialias: false });
-  if (!gl) return null;
+type Uniforms<Name extends string> = Record<Name, WebGLUniformLocation | null>;
 
+/** Starts compiling a fragment shader that covers the whole target. */
+function startProgram(gl: WebGLRenderingContext, fragment: string) {
   const program = gl.createProgram();
   const shaders = [
     [gl.VERTEX_SHADER, VERTEX],
@@ -25,29 +16,65 @@ export function createQuad<Name extends string>(
     gl.attachShader(program, shader);
     return shader;
   });
+  gl.bindAttribLocation(program, POSITION, "p");
   gl.linkProgram(program);
+  return { program, shaders };
+}
+
+/** Waits for the shader. Returns null, and logs why, if it failed. */
+function finishProgram<Name extends string>(
+  gl: WebGLRenderingContext,
+  { program, shaders }: ReturnType<typeof startProgram>,
+  names: readonly Name[],
+) {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     console.error(gl.getProgramInfoLog(program), ...shaders.map((s) => gl.getShaderInfoLog(s)));
     return null;
   }
-  gl.useProgram(program);
+  shaders.forEach((shader) => gl.deleteShader(shader));
+  const u = Object.fromEntries(
+    names.map((name) => [name, gl.getUniformLocation(program, name)]),
+  ) as Uniforms<Name>;
+  return { program, u };
+}
+
+/**
+ * A canvas covered by one fragment shader. Returns null when WebGL is not available.
+ *
+ * `layerFragments` draw into textures instead, for detail that is costly to work out but does not
+ * change from frame to frame. The first fills texture unit 0, the next unit 1, and so on.
+ *
+ * `destroy` frees the GPU objects but keeps the context: Next.js hides visited pages instead of
+ * unmounting them, so the same canvas can be set up again when the visitor returns.
+ */
+export function createQuad<Name extends string>(
+  canvas: HTMLCanvasElement,
+  fragment: string,
+  names: readonly Name[],
+  layerFragments: readonly string[] = [],
+) {
+  const gl = canvas.getContext("webgl", { alpha: false, antialias: false });
+  if (!gl) return null;
+
+  // all started before the first is waited for, so the browser can compile them side by side
+  const programs = [fragment, ...layerFragments].map((source) => startProgram(gl, source));
+  const finished = programs.map((started) => finishProgram(gl, started, names));
+  if (!finished.every((program) => program !== null)) return null;
+  const [main, ...layers] = finished;
+  gl.useProgram(main.program);
 
   const buffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const position = gl.getAttribLocation(program, "p");
-  gl.enableVertexAttribArray(position);
-  gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-
-  const u = Object.fromEntries(
-    names.map((name) => [name, gl.getUniformLocation(program, name)]),
-  ) as Record<Name, WebGLUniformLocation | null>;
+  gl.enableVertexAttribArray(POSITION);
+  gl.vertexAttribPointer(POSITION, 2, gl.FLOAT, false, 0, 0);
 
   const textures: WebGLTexture[] = [];
+  const framebuffer = layers.length ? gl.createFramebuffer() : null;
 
   return {
     gl,
-    u,
+    u: main.u,
     /** Matches the drawing buffer to the size on screen and returns it in device pixels. */
     fit(maxDpr = 2) {
       const rect = canvas.getBoundingClientRect();
@@ -80,11 +107,38 @@ export function createQuad<Name extends string>(
     draw() {
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
+    /** Draws layer `unit` into its texture, one texel per pixel. */
+    drawLayer(unit: number, width: number, height: number, setUniforms: (u: Uniforms<Name>) => void) {
+      const layer = layers[unit];
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      textures[unit] ??= gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, textures[unit]);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+      gl.framebufferTexture2D(
+        gl.FRAMEBUFFER,
+        gl.COLOR_ATTACHMENT0,
+        gl.TEXTURE_2D,
+        textures[unit],
+        0,
+      );
+      gl.viewport(0, 0, width, height);
+      gl.useProgram(layer.program);
+      setUniforms(layer.u);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+      gl.useProgram(main.program);
+    },
     destroy() {
       textures.forEach((texture) => gl.deleteTexture(texture));
-      shaders.forEach((shader) => gl.deleteShader(shader));
+      gl.deleteFramebuffer(framebuffer);
+      programs.forEach(({ program }) => gl.deleteProgram(program));
       gl.deleteBuffer(buffer);
-      gl.deleteProgram(program);
     },
   };
 }
