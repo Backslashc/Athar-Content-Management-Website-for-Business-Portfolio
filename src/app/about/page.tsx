@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { AtharWord } from "@/components/about/AtharWord";
+import { FounderPortrait } from "@/components/about/FounderPortrait";
 import { Pattern } from "@/components/brand/Pattern";
-import { Photo } from "@/components/Photo";
-import { approach, facts, founderPortrait, philosophy, team } from "@/content/about";
+import { approach, facts, philosophy, team } from "@/content/about";
 import { asset } from "@/lib/assets";
 
 export const metadata: Metadata = { title: "About" };
@@ -35,22 +35,15 @@ export default function AboutPage() {
         </dl>
       </section>
 
-      <section className="band band-joined">
-        <div className="wrap">
-          <div className="g2 founder">
-            <Photo image={founderPortrait} sizes="(max-width: 920px) 100vw, 600px" />
-            <div className="founder-text">
-              <p className="eyebrow">Founder and CEO</p>
-              <h2>Wissam Allaf</h2>
-              <p className="lead">
-                More than 22 years in architectural lighting. Previously CEO of Spaces &amp;
-                Concepts, Kuwait.
-              </p>
-              <blockquote>Light is more than something we see. It is something we feel.</blockquote>
-            </div>
-          </div>
-        </div>
-      </section>
+      <FounderPortrait>
+        <p className="eyebrow">Founder and CEO</p>
+        <h2>Wissam Allaf</h2>
+        <p className="lead">
+          More than 22 years in architectural lighting. Previously CEO of Spaces &amp; Concepts,
+          Kuwait.
+        </p>
+        <blockquote>Light is more than something we see. It is something we feel.</blockquote>
+      </FounderPortrait>
 
       <section className="band band-joined">
         <div className="wrap">

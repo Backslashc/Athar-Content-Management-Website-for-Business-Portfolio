@@ -8,7 +8,7 @@ export const facts = [
 ];
 
 export const founderPortrait: AssetImage = {
-  src: "images/team/wissam-allaf.jpg",
+  src: "images/team/wissam-allaf-cutout.webp",
   alt: "Portrait of Wissam Allaf, founder and CEO of ATHAR",
 };
 
