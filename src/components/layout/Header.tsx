@@ -83,9 +83,11 @@ export function Header() {
                 <li>
                   <a href={`mailto:${site.email}`}>{site.email}</a>
                 </li>
-                <li>
-                  <a href={site.phones[0].href}>{site.phones[0].label}</a>
-                </li>
+                {site.phones.map(({ label, href }) => (
+                  <li key={href}>
+                    <a href={href}>{label}</a>
+                  </li>
+                ))}
                 <li>
                   <span>{site.city}</span>
                 </li>

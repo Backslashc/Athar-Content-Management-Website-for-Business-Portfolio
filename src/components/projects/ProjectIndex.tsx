@@ -13,7 +13,6 @@ export type ProjectCard = {
   categories: CategoryId[];
   cover: AssetImage;
   imageCount: number;
-  illustrative?: boolean;
 };
 
 const FIRST_ROW = 3;
@@ -53,9 +52,7 @@ export function ProjectIndex({ projects }: { projects: ProjectCard[] }) {
               image={{ src: project.cover.src, alt: "" }}
               sizes="(max-width: 560px) 100vw, (max-width: 920px) 50vw, 400px"
               eager={i < FIRST_ROW}
-            >
-              {project.illustrative && <span className="ill">Illustrative</span>}
-            </Photo>
+            />
             <h3>{project.title}</h3>
             <p>
               {project.summary} · {project.imageCount} images

@@ -226,14 +226,14 @@
   align-items: stretch;
 }
 .founder-stage {
-  height: clamp(560px, 54vw, 740px);
+  height: clamp(520px, 48vw, 680px);
   display: flex;
   align-items: flex-end;
   justify-content: center;
 }
 /* Where the person stands. The canvas draws him here; without WebGL the cut-out shows instead. */
 .founder-spot {
-  height: 80%;
+  height: 78%;
   aspect-ratio: 820/960;
   max-width: none;
   flex: none;

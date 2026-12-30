@@ -14,8 +14,5 @@ export type Project = {
   facts: { label: string; value: string }[];
   story: string;
   imageCredit?: string;
-  note?: string;
   quote?: { text: string; source: string };
-  /** Marks concept imagery that is not a photograph of a finished project. */
-  illustrative?: boolean;
 };

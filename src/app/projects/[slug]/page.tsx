@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Gallery } from "@/components/projects/Gallery";
 import { categoryLabel } from "@/content/categories";
+import { projectCredit } from "@/content/projects";
 import { asset } from "@/lib/assets";
 import { getProject, getProjects } from "@/lib/projects";
 
@@ -79,7 +80,7 @@ async function Project({ params }: Pick<Props, "params">) {
           ))}
         </dl>
         <p className="story-1">{project.story}</p>
-        {project.note && <p className="muted credit">{project.note}</p>}
+        <p className="muted credit">{projectCredit}</p>
         {project.quote && (
           <blockquote className="quote">
             “{project.quote.text}”<cite>{project.quote.source}</cite>

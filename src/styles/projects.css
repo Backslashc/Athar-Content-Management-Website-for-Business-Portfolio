@@ -56,17 +56,6 @@
 .pcard .ph {
   aspect-ratio: 4/3;
 }
-.ill {
-  position: absolute;
-  left: 10px;
-  top: 10px;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: rgba(20, 19, 17, 0.78);
-  color: var(--amber);
-  font: 500 11px/1.4 var(--font-body);
-  letter-spacing: 0.04em;
-}
 .back {
   grid-column: 1/-1;
   justify-self: start;

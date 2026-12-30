@@ -14,7 +14,6 @@ export default async function ProjectsPage() {
     categories: project.categories,
     cover: project.images[project.coverIndex],
     imageCount: project.images.length,
-    illustrative: project.illustrative,
   }));
 
   return (

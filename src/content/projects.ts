@@ -1,5 +1,9 @@
 import type { Project } from "./types";
 
+/** Shown under the description on every project page. */
+export const projectCredit =
+  "Carried out through Spaces & Concepts Kuwait under Wissam Allaf, before ATHAR was established.";
+
 export const projects: Project[] = [
   {
     slug: "mamluki-mosque",
@@ -172,8 +176,6 @@ export const projects: Project[] = [
     ],
     story:
       "TAL lighting inside, Platek outside, concealed light along the mashrabiya facade, underwater pool lighting, and bespoke fixtures made in Italy from the architect’s designs.",
-    imageCredit: "Project photography supplied by ATHAR.",
-    note: "Carried out through Spaces & Concepts Kuwait under Wissam Allaf, before ATHAR was established.",
   },
   {
     slug: "tamdeen-square",
@@ -219,8 +221,6 @@ export const projects: Project[] = [
     ],
     story:
       "More than 60 fixture types across three towers, delivered to specification and within budget, with very few lighting complaints years later.",
-    imageCredit: "Project photography supplied by ATHAR.",
-    note: "Supply and installation supervision through Spaces & Concepts Kuwait under Wissam Allaf as CEO, before ATHAR was established.",
   },
   {
     slug: "volvo-polestar-piaggio-showroom",
@@ -350,42 +350,36 @@ export const projects: Project[] = [
       "Facade light that marks the building clearly at night: the tower edges drawn in a single line, the podium kept calm and welcoming.",
   },
   {
-    slug: "healthcare-lighting-studies",
-    title: "Healthcare Lighting Studies",
+    slug: "healthcare-lighting",
+    title: "Healthcare Lighting",
     summary: "Wards, nurseries and circulation",
     categories: ["healthcare"],
     coverIndex: 0,
     images: [
       {
-        src: "images/projects/healthcare-lighting-studies/01.jpg",
-        alt: "Lighting study: hospital ward with even, glare free ceiling light",
+        src: "images/projects/healthcare-lighting/01.jpg",
+        alt: "Hospital ward with even, glare free ceiling light",
       },
       {
-        src: "images/projects/healthcare-lighting-studies/02.jpg",
-        alt: "Lighting study: neonatal nursery in soft, even light",
+        src: "images/projects/healthcare-lighting/02.jpg",
+        alt: "Neonatal nursery in soft, even light",
       },
       {
-        src: "images/projects/healthcare-lighting-studies/03.jpg",
-        alt: "Lighting study: slatted hall with luminous lines",
+        src: "images/projects/healthcare-lighting/03.jpg",
+        alt: "Slatted hall with luminous lines",
       },
       {
-        src: "images/projects/healthcare-lighting-studies/04.jpg",
-        alt: "Lighting study: corridor with receding ceiling panels",
+        src: "images/projects/healthcare-lighting/04.jpg",
+        alt: "Corridor with receding ceiling panels",
       },
     ],
     facts: [
-      {
-        label: "Type",
-        value: "Concept studies",
-      },
       {
         label: "Spaces",
         value: "Wards, nursery, halls, corridors",
       },
     ],
     story:
-      "How ATHAR thinks about care spaces: even light without glare for patients lying down, calm light for nurseries, and clear lines that guide people along corridors.",
-    imageCredit: "Illustrative studies, not photographs of a completed project.",
-    illustrative: true,
+      "Even light without glare for patients lying down, calm light for nurseries, and clear lines that guide people along corridors.",
   },
 ];

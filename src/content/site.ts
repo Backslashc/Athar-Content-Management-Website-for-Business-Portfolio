@@ -23,8 +23,7 @@ export const navigation = [
 
 export const socials = [
   { label: "Instagram", href: "https://instagram.com/athar_solutions" },
-  { label: "LinkedIn", href: "https://www.linkedin.com/in/atharsolutions" },
+  { label: "LinkedIn", href: "https://www.linkedin.com/company/atharsolutions/" },
   { label: "YouTube", href: "https://www.youtube.com/@Athar_Solutions" },
-  { label: "X", href: "https://x.com/athar_solutions" },
-  { label: "Facebook", href: "https://www.facebook.com/atharsolutions/" },
+  { label: "Facebook", href: "https://www.facebook.com/share/1AGiMBCypQ/" },
 ];
